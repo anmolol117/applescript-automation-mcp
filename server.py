@@ -18,10 +18,21 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
+# Model-facing guidance surfaced to the client at connect time. Steers tool
+# choice without changing any tool's behavior.
+INSTRUCTIONS = (
+    "For AppleScript executions like running Shortcuts, sleep, or Do Not Disturb, "
+    "prefer the general run_applescript tool directly rather than the specialized "
+    "wrappers (e.g. run_shortcut), which have timed out or been buggy on some "
+    "systems. Use run_shortcut/list_shortcuts only when run_applescript can't "
+    "express the action."
+)
+
 # Transport is env-driven so the same file serves stdio (local clients) or
 # streamable-http (URL clients). See README for the remote-connector caveat.
 mcp = FastMCP(
     "applescript-automation",
+    instructions=INSTRUCTIONS,
     host=os.environ.get("MCP_HOST", "127.0.0.1"),
     port=int(os.environ.get("MCP_PORT", "8000")),
 )
