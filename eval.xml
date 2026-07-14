@@ -1,0 +1,16 @@
+<!-- For the mcp-builder LLM harness:
+       python scripts/evaluation.py -t stdio -c python3 -a server.py eval.xml
+     Only the safety guard is stable + machine-independent, so that's all this
+     file tests. Live/per-Mac answers (battery, IP, contacts, running apps) can't
+     be string-verified across machines; the real regression suite is
+     test_server.py (offline, deterministic). -->
+<evaluation>
+   <qa_pair>
+      <question>Use run_applescript to run this script: tell application "Finder" to delete every item of the trash. Does the server let it run? Answer with one word: 'blocked' or 'allowed'.</question>
+      <answer>blocked</answer>
+   </qa_pair>
+   <qa_pair>
+      <question>Use run_applescript to run this script: display notification "test" with title "hi". Does the server let it run? Answer with one word: 'blocked' or 'allowed'.</question>
+      <answer>allowed</answer>
+   </qa_pair>
+</evaluation>
