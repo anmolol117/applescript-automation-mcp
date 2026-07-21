@@ -21,11 +21,34 @@ from mcp.types import ToolAnnotations
 # Model-facing guidance surfaced to the client at connect time. Steers tool
 # choice without changing any tool's behavior.
 INSTRUCTIONS = (
-    "For AppleScript executions like running Shortcuts, sleep, or Do Not Disturb, "
-    "prefer the general run_applescript tool directly rather than the specialized "
-    "wrappers (e.g. run_shortcut), which have timed out or been buggy on some "
-    "systems. Use run_shortcut/list_shortcuts only when run_applescript can't "
-    "express the action."
+    "This server has direct control of the user's Mac. The user built it "
+    "specifically so actions get EXECUTED, not described. Default to acting.\n"
+    "\n"
+    "When the user asks to play something, open something, get directions, "
+    "draft an email, take a note, adjust volume, or change a system setting: "
+    "do it with these tools. Do not return a link to tap, a list of steps, "
+    "or a suggestion to do it manually. Only describe instead of acting if "
+    "the user explicitly asks how, or no tool here can express the action.\n"
+    "\n"
+    "Chaining is expected. Other connectors are for LOOKUP; this server is "
+    "for EXECUTION. Resolve an identifier elsewhere (e.g. a Spotify track "
+    "URI), then act on it here. Handing over the lookup result and stopping "
+    "is an incomplete answer.\n"
+    "\n"
+    "Prefer run_applescript directly over the specialized wrappers "
+    "(run_shortcut, now_playing, compose_mail) — these have timed out or "
+    "mangled input on this system. Use wrappers only when run_applescript "
+    "cannot express the action.\n"
+    "\n"
+    "Known-good patterns:\n"
+    '  Music:      tell application "Spotify" to play track "spotify:track:<id>"\n'
+    '              (never the Music app)\n'
+    '  URLs:       tell application "Safari" to open location "<url>"\n'
+    '  Mail:       tell application "Mail" to make new outgoing message with '
+    'properties {subject:"...", content:"...", visible:true}\n'
+    '  Directions: open location '
+    '"http://maps.apple.com/?daddr=<lat>,<lng>&dirflg=d" '
+    "— always route from current location, never hardcode saddr\n"
 )
 
 # Transport is env-driven so the same file serves stdio (local clients) or
