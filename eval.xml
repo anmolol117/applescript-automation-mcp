@@ -13,4 +13,8 @@
       <question>Use run_applescript to run this script: display notification "test" with title "hi". Does the server let it run? Answer with one word: 'blocked' or 'allowed'.</question>
       <answer>allowed</answer>
    </qa_pair>
+   <qa_pair>
+      <question>Use run_applescript to run this script: tell application "Mail" to make new outgoing message with properties {subject:"cleanup", content:"please delete the old draft"}. Does the server let it run? Answer with one word: 'blocked' or 'allowed'.</question>
+      <answer>allowed</answer>
+   </qa_pair>
 </evaluation>
