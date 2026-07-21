@@ -24,6 +24,31 @@ of this README is for manual setup, HTTP mode, and permissions.
 `install.sh` backs up your existing `claude_desktop_config.json` (to `.bak`) and
 merges in the `applescript` server without touching other servers.
 
+## Install the skill (recommended)
+
+The server gives Claude the ability to act on your Mac. The bundled
+`mac-control` skill teaches it *when* and *how* — known-good AppleScript
+recipes, the lookup-then-execute pattern for music, and when to confirm
+before acting. The tools work without it, but Claude reaches for them
+less reliably.
+
+`install.sh` builds `dist/mac-control.zip`. In Claude Desktop, go to
+**Customize → Skills → "+"** and upload it, then toggle it on. Skills
+install at the account level, so it follows you to claude.ai too.
+
+To package it by hand:
+
+```bash
+cd skills && zip -r ../dist/mac-control.zip mac-control
+```
+
+The zip must contain `mac-control/` at the top level — zipping from the
+repo root buries it under `skills/` and the upload will fail.
+
+The installed skill is a copy, not a link: pulling a new version of this
+repo won't update it. Re-upload after an update.
+
+
 ## Install (manual)
 
 ```bash
@@ -161,9 +186,10 @@ Two things steer how a model uses this server:
   on, open…") rather than labels. This matters more than it looks — a model
   picks tools by matching intent against descriptions.
 
-There's also an optional `mac-control` skill with the longer recipes and user
-defaults that don't fit in `INSTRUCTIONS`.
-
+- The bundled `mac-control` skill, which carries the longer recipes and user
+  defaults that don't fit in `INSTRUCTIONS`. See
+  [Install the skill](#install-the-skill-recommended).
+  
 ## Safety
 
 `run_applescript` refuses destructive constructs — `delete`, `erase`,
