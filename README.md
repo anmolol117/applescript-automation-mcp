@@ -112,9 +112,9 @@ The first time a tool controls an app, macOS prompts for permission. Approve
 them, or pre-grant under **System Settings → Privacy & Security**:
 
 - **Automation** — the client app (or the terminal launching the server) must be
-  allowed to control Messages, Music, Photos, Contacts, System Events, etc.
-- **Accessibility** — needed by tools that send keystrokes (`search_photos`,
-  `search_music_track`).
+  allowed to control Messages, Notes, Mail, Spotify, Photos, Contacts,
+  System Events, etc.
+- **Accessibility** — needed by tools that send keystrokes (`search_photos`).
 - **Screen Recording** — needed for `screenshot`.
 
 If a tool returns a permission error, it's one of these grants.
@@ -124,23 +124,74 @@ If a tool returns a permission error, it's one of these grants.
 Actions: `run_applescript`, `open_app`, `close_app`, `set_volume`, `mute`,
 `unmute`, `toggle_dark_mode`, `lock_screen`, `set_clipboard`, `notify`, `say`,
 `open_url`, `search_google`, `search_youtube`, `screenshot`, `compose_mail`,
-`send_imessage`, `facetime_call`, `create_reminder`, `maps_directions`,
-`search_photos`, `music_playpause`, `music_next`, `music_previous`,
-`search_music_track`, `run_shortcut`.
+`send_imessage`, `facetime_call`, `create_note`, `create_reminder`,
+`maps_directions`, `search_photos`, `spotify_play`, `spotify_control`,
+`run_shortcut`.
 
 Read-only: `frontmost_app`, `list_running_apps`, `get_volume`, `is_muted`,
 `battery_status`, `get_ip`, `get_datetime`, `disk_usage`, `memory_stats`,
 `get_clipboard`, `lookup_contact`, `now_playing`, `list_shortcuts`.
 
+`run_applescript` is the primary tool — most actions are better expressed as a
+script than as a wrapper. The wrappers exist for things AppleScript can't reach
+directly (`screenshot`, `battery_status`, clipboard, Shortcuts) and for the
+handful of recipes worth having pinned.
+
+## Music
+
+Playback targets **Spotify**, not the Music app. `spotify_play` takes a Spotify
+URI:
+
+```
+spotify_play(track_uri="spotify:track:3WFgRhgECxQYyy8Ldhk2PG")
+```
+
+Resolve the URI first — the Spotify connector's search, or any Spotify client's
+"Copy Spotify URI". `spotify_control` handles play/pause/next/previous, and
+`now_playing` reports the current Spotify track.
+
+## Model guidance
+
+Two things steer how a model uses this server:
+
+- The `INSTRUCTIONS` string in `server.py`, returned on initialize and in
+  context every session. It says the server is for **executing**, not
+  describing, and that other connectors are for lookup while this one acts.
+- Tool docstrings, written as **triggers** ("use when the user says play, put
+  on, open…") rather than labels. This matters more than it looks — a model
+  picks tools by matching intent against descriptions.
+
+There's also an optional `mac-control` skill with the longer recipes and user
+defaults that don't fit in `INSTRUCTIONS`.
+
+## Safety
+
+`run_applescript` refuses destructive constructs — `delete`, `erase`,
+`empty trash`, `shutdown`, `restart`, `sudo`, `rm -rf`, `diskutil`. The check
+strips string literals before matching, so an email body containing the word
+"delete" is fine while `delete note 1` is blocked.
+
+This is a guardrail against accidents, **not a security boundary**. It can't see
+inside `do shell script`, so a destructive shell command in a quoted string will
+pass. Anyone who can reach this server can run arbitrary AppleScript on your
+Mac — which is the whole point, and the reason not to expose it publicly.
+
 ## Notes
 
-- `run_applescript` refuses destructive scripts (delete/erase/shutdown/etc.).
 - `run_shortcut` is the escape hatch: build anything in the Shortcuts app —
   Focus modes, HomeKit, timers — and call it by name. Input passing isn't wired
-  up; add `-i <file>` in `run_shortcut` if a shortcut needs input.
+  up; add `-i <file>` in `run_shortcut` if a shortcut needs input. Names must
+  match exactly; check with `list_shortcuts` first.
+- `compose_mail` opens a populated compose window via AppleScript and does
+  **not** send. It used to build a `mailto:` URL, which turned spaces into `+`
+  and truncated long bodies.
 - `send_imessage` uses the classic `service type = iMessage` selector, which can
   break on some macOS versions if no iMessage account is active; check
   Messages is signed in if it errors.
+- `create_note` writes to the iCloud account's "Notes" folder. The Notes `body`
+  is HTML, so line breaks are `<div>` wrapped rather than `\n`.
+- All AppleScript string interpolation goes through `_as()`, which keeps
+  non-ASCII intact — plain `json.dumps` emits `\uXXXX` escapes that AppleScript
+  doesn't decode, mangling accents and emoji.
 - Every tool returns `{ok, output, error}` and never hangs — subprocess calls
   time out instead of blocking the client.
-```
